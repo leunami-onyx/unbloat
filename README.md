@@ -48,6 +48,28 @@ SHA256 `unbloat.exe` v0.3.3: `422ca2d7b468e5975f1e7768523be634394d893a29b15be784
 
 Saran aman: coba dulu mode pratinjau di Windows yang sekarang sebelum install ulang.
 
+## Diuji di Windows asli
+
+Unbloat bukan cuma diuji di mesin virtual. Aplikasi ini dikembangkan dan diuji langsung di laptop pengembangnya sendiri, beberapa kali jalan penuh, dan setiap log hasilnya dibaca dan ditindaklanjuti sebelum versi berikutnya dibuat.
+
+Mesin uji:
+
+- Intel Core i3-5005U generasi 5, dual core, grafis terintegrasi
+- RAM 8 GB, SSD
+- Windows 10 22H2, dijalankan sebagai administrator
+
+Yang terbukti bekerja di mesin itu:
+
+- **Microsoft Edge terhapus bersih.** Proses Edge yang sedang jalan dimatikan dulu, uninstaller resminya dijalankan, paket AppX-nya dibersihkan, scheduled task update-nya dibuang, dan layanan edgeupdate serta edgeupdatem dimatikan.
+- **Bloatware dan aplikasi sponsor terhapus**, antara lain Cortana, Windows Camera, WhatsApp bawaan, Phone Link, OneNote, Candy Crush, Spotify, TikTok, Clipchamp, Teams, Solitaire, Bing News, Bing Weather, Get Help, Get Started, People, Skype, Maps, Zune Music dan Video, Copilot, Dev Home, Feedback Hub, Paint, 3D Viewer, Mixed Reality Portal, Netflix, Disney+, Prime Video, LinkedIn, Facebook, Instagram, dan Messenger.
+- **Telemetri dan layanan latar dimatikan**, antara lain DiagTrack, dmwappushservice, SysMain, WerSvc, Fax, dan RemoteRegistry.
+- **Windows Update mode Aman terpasang.** Versi Windows terkunci di 22H2 sehingga tidak naik ke Windows 11 sendiri, update keamanan kecil tetap diizinkan, dan update driver lewat Windows Update diblokir.
+- **Restore point dibuat** sebelum perubahan diterapkan, dan status tiap item berubah jadi Sudah didebloat setelah pengecekan ulang.
+
+Pengujian di mesin asli itu juga yang menemukan dan memperbaiki bug nyata selama pengembangan, misalnya perintah yang awalnya hanya tercatat di log tanpa benar-benar dieksekusi, bug tanda kutip yang membuat uninstall Edge gagal, dan paket hantu Office Hub yang entrinya tersisa padahal berkasnya sudah hilang. Ketiganya sudah diperbaiki di versi yang sekarang.
+
+Catatan jujur: pengujian baru dilakukan di satu laptop dengan Windows 10 22H2. Hasil di mesin dan versi Windows lain bisa berbeda, jadi tetap baca pratinjau perintah dan biarkan restore point menyala pada percobaan pertama.
+
 ## Keamanan
 
 - Tidak ada preset, tidak ada centang otomatis, tidak ada penghapusan diam-diam. Semua tindakan butuh pilihan dan konfirmasi kamu.
