@@ -1,0 +1,6 @@
+/target
+unbloat-log.txt
+unbloat-config.txt
+*.pfx
+*.key
+*-signing*
