@@ -2,7 +2,7 @@
 
 Alat debloat Windows ringan dari **Aether Studio by Imanuel**. Satu file `unbloat.exe`, tanpa instalasi: hapus bloatware sampai bersih, matikan telemetri dan proses latar, kunci versi Windows supaya tidak naik sendiri, lalu unduh Brave. Antarmukanya sepenuhnya bahasa Indonesia.
 
-Dibuat dan diuji untuk laptop Intel Core i3-5005U dual core, grafis terintegrasi, RAM 8 GB, dan SSD. Fokusnya mengurangi beban CPU dan RAM dari telemetri dan proses latar. Efek visual Windows tidak dimatikan.
+Dibuat dan diuji langsung di laptop pengembangnya: Intel Core i3-5005U dual core, grafis terintegrasi, RAM 8 GB, SSD, Windows 10 22H2. Bukan cuma diuji di mesin virtual, hasil pengujian aslinya dirinci di bagian [Diuji di Windows asli](#diuji-di-windows-asli). Fokusnya mengurangi beban CPU dan RAM dari telemetri dan proses latar. Efek visual Windows tidak dimatikan.
 
 ## Unduh
 

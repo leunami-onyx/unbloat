@@ -2,12 +2,15 @@
 
 Daftar fitur dan perubahan tiap versi Unbloat, alat debloat Windows berbasis Rust dan egui oleh Aether Studio by Imanuel. Versi terbaru di atas.
 
+Semua versi di bawah dikembangkan dan diuji langsung di laptop pengembangnya sendiri, Intel Core i3-5005U generasi 5, RAM 8 GB, SSD, Windows 10 22H2, bukan hanya di mesin virtual. Setiap versi dijalankan sebagai administrator di Windows asli itu, log hasilnya dibaca, dan bug yang ketemu diperbaiki di versi berikutnya. Detail hasil pengujiannya ada di bagian "Diuji di Windows asli" pada README.
+
 ## 0.3.3 (11 Desember 2026)
 
 - Pembersih paket hantu provisioned. Paket provisioned yang masih terdaftar padahal berkas paketnya sudah hilang, seperti Office Hub di laptop pemilik, sekarang dibersihkan entri sisanya dari registry: kunci `AppxAllUserStore\Deprovisioned\<nama keluarga paket>` ditulis supaya Windows tidak memasangnya lagi untuk pengguna baru, dan entri sisa persis milik paket itu di `AppxAllUserStore\InboxApplications` dan `AppxAllUserStore\Staged` dihapus bila ada. Setiap perubahan registry dicatat ke log, dan berlaku generik untuk semua aplikasi AppX. Keberhasilan dinilai jujur dari pengecekan ulang, paket terpasang yang masih ada tetap dihitung gagal.
 - Deteksi status membaca kunci Deprovisioned, jadi paket hantu yang sudah dibersihkan tidak lagi tampil Belum didebloat selamanya.
 - Exe ditandatangani code signing dengan sertifikat buatan sendiri (self-signed) CN=leunami-onyx. Nama publisher leunami-onyx muncul di properti file dan prompt UAC, tetapi Windows tetap memberi peringatan karena sertifikatnya tidak diterbitkan otoritas tepercaya.
 - CHANGELOG.md ini ditambahkan.
+- Versi final ini terverifikasi di Windows 10 22H2 laptop pengembang: Office Hub yang sebelumnya gagal akhirnya bersih termasuk entri paket hantunya, menyusul Microsoft Edge, Windows Camera, Cortana, WhatsApp bawaan, Phone Link, dan OneNote yang sudah terbukti terhapus di versi sebelumnya.
 
 ## 0.3.2 (11 Desember 2026)
 
