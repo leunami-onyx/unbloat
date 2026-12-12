@@ -1,5 +1,9 @@
 # Unbloat
 
+> **This project has moved.** Unbloat is now the debloat module of [Aether Toolbox](https://github.com/leunami-onyx/aether-toolbox), together with Driver, OEM Apps, and Device Info in one Rust exe. This repository is archived and no longer developed. The Unbloat releases below remain available for download. Get the latest version here: [Aether Toolbox releases](https://github.com/leunami-onyx/aether-toolbox/releases).
+>
+> **Proyek ini sudah pindah.** Unbloat sekarang menjadi modul debloat di [Aether Toolbox](https://github.com/leunami-onyx/aether-toolbox), bersama Driver, Aplikasi OEM, dan Info Perangkat dalam satu exe Rust. Repo ini diarsipkan dan tidak dikembangkan lagi. Rilis Unbloat di bawah tetap bisa diunduh.
+
 Alat debloat Windows ringan dari **Aether Studio by Imanuel**. Satu file `unbloat.exe`, tanpa instalasi: hapus bloatware sampai bersih, matikan telemetri dan proses latar, kunci versi Windows supaya tidak naik sendiri, lalu unduh Brave. Antarmukanya berbahasa Inggris secara bawaan, dengan pilihan bahasa Indonesia di header. Seluruh teks, termasuk log, ikut bahasa terpilih.
 
 Dibuat dan diuji langsung di laptop pengembangnya: Intel Core i3-5005U dual core, grafis terintegrasi, RAM 8 GB, SSD, Windows 10 22H2. Bukan cuma diuji di mesin virtual, hasil pengujian aslinya dirinci di bagian [Diuji di Windows asli](#diuji-di-windows-asli). Fokusnya mengurangi beban CPU dan RAM dari telemetri dan proses latar. Efek visual Windows tidak dimatikan.
