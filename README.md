@@ -1,6 +1,6 @@
 # Unbloat
 
-Alat debloat Windows ringan dari **Aether Studio by Imanuel**. Satu file `unbloat.exe`, tanpa instalasi: hapus bloatware sampai bersih, matikan telemetri dan proses latar, kunci versi Windows supaya tidak naik sendiri, lalu unduh Brave. Antarmukanya sepenuhnya bahasa Indonesia.
+Alat debloat Windows ringan dari **Aether Studio by Imanuel**. Satu file `unbloat.exe`, tanpa instalasi: hapus bloatware sampai bersih, matikan telemetri dan proses latar, kunci versi Windows supaya tidak naik sendiri, lalu unduh Brave. Antarmukanya berbahasa Inggris secara bawaan, dengan pilihan bahasa Indonesia di header. Seluruh teks, termasuk log, ikut bahasa terpilih.
 
 Dibuat dan diuji langsung di laptop pengembangnya: Intel Core i3-5005U dual core, grafis terintegrasi, RAM 8 GB, SSD, Windows 10 22H2. Bukan cuma diuji di mesin virtual, hasil pengujian aslinya dirinci di bagian [Diuji di Windows asli](#diuji-di-windows-asli). Fokusnya mengurangi beban CPU dan RAM dari telemetri dan proses latar. Efek visual Windows tidak dimatikan.
 
@@ -10,7 +10,7 @@ Ambil `unbloat.exe` dari halaman [Releases](https://github.com/leunami-onyx/unbl
 
 Catatan jujur soal peringatan Windows: exe ini ditandatangani sertifikat code signing buatan sendiri (self-signed, CN=leunami-onyx), jadi nama publisher **leunami-onyx** muncul di properti file dan prompt UAC. Karena sertifikatnya tidak diterbitkan otoritas tepercaya, Windows dan SmartScreen masih bisa menampilkan peringatan publisher belum terverifikasi. Tanda tangan ini membuktikan file tidak diubah setelah ditandatangani, bukan membuktikan identitas ke Windows.
 
-SHA256 `unbloat.exe` v0.3.3: `422ca2d7b468e5975f1e7768523be634394d893a29b15be784584ea52826f5df`
+SHA256 `unbloat.exe` v0.3.4: `9be3a9a351b84e8a3ece1d5a13407ebcc2dcebf432a4c6a37a1a728140834561`
 
 ## Fitur
 
@@ -65,6 +65,7 @@ Yang terbukti bekerja di mesin itu:
 - **Telemetri dan layanan latar dimatikan**, antara lain DiagTrack, dmwappushservice, SysMain, WerSvc, Fax, dan RemoteRegistry.
 - **Windows Update mode Aman terpasang.** Versi Windows terkunci di 22H2 sehingga tidak naik ke Windows 11 sendiri, update keamanan kecil tetap diizinkan, dan update driver lewat Windows Update diblokir.
 - **Restore point dibuat** sebelum perubahan diterapkan, dan status tiap item berubah jadi Sudah didebloat setelah pengecekan ulang.
+- **v0.3.4 teruji setelah install ulang Windows.** Di Windows 10 hasil install ulang di laptop yang sama, uninstaller resmi Edge 159 menolak tiga kali dengan kode keluar 93 meskipun kunci `AllowUninstall` sudah dibuka dan entri registry komponen sistemnya dinetralkan. Jalur paksa terakhir lalu menghapus folder Edge dan EdgeUpdate langsung, membersihkan layanan, registry, dan pintasan terkait, dan log hasil tesnya berakhir "Hapus Microsoft Edge berhasil" dengan `msedge.exe` terverifikasi tidak ada. Di run yang sama, beralih tema terang dan gelap tidak lagi menggeser layout atau ikon, ikon vektor hitam tampil terpusat di tombol dan barisnya, dan bahasa Inggris tampil sebagai bawaan.
 
 Pengujian di mesin asli itu juga yang menemukan dan memperbaiki bug nyata selama pengembangan, misalnya perintah yang awalnya hanya tercatat di log tanpa benar-benar dieksekusi, bug tanda kutip yang membuat uninstall Edge gagal, dan paket hantu Office Hub yang entrinya tersisa padahal berkasnya sudah hilang. Ketiganya sudah diperbaiki di versi yang sekarang.
 
@@ -89,7 +90,7 @@ Catatan: `src/main.rs` menyematkan `assets/logo.rgba` dan `build.rs` menyematkan
 
 ## Riwayat versi
 
-Perubahan tiap versi dari 0.1.0 sampai 0.3.3 dicatat di [CHANGELOG.md](CHANGELOG.md).
+Perubahan tiap versi dari 0.1.0 sampai 0.3.4 dicatat di [CHANGELOG.md](CHANGELOG.md). Versi 0.3.4 teruji di Windows 10 asli laptop pengembang setelah install ulang, termasuk penghapusan Microsoft Edge yang uninstaller resminya menolak dengan kode 93.
 
 ## Lisensi
 

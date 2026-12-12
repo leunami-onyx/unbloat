@@ -27,10 +27,10 @@ pub enum ItemStatus {
 impl ItemStatus {
     pub fn label(self) -> &'static str {
         match self {
-            ItemStatus::Sudah => "Sudah didebloat",
-            ItemStatus::Belum => "Belum didebloat",
-            ItemStatus::TidakTerpasang => "Tidak terpasang",
-            ItemStatus::TidakDiketahui => "Status tidak diketahui",
+            ItemStatus::Sudah => crate::lang::t("Already debloated", "Sudah didebloat"),
+            ItemStatus::Belum => crate::lang::t("Not debloated yet", "Belum didebloat"),
+            ItemStatus::TidakTerpasang => crate::lang::t("Not installed", "Tidak terpasang"),
+            ItemStatus::TidakDiketahui => crate::lang::t("Status unknown", "Status tidak diketahui"),
         }
     }
     /// Sudah bersih, tidak perlu dipilih lagi.

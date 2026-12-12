@@ -22,9 +22,9 @@ pub enum AppGroup {
 impl AppGroup {
     pub fn label(self) -> &'static str {
         match self {
-            AppGroup::Bloat => "Dikenal sebagai bloat",
-            AppGroup::Pengguna => "Aplikasi kamu",
-            AppGroup::Sistem => "Komponen sistem, hati-hati",
+            AppGroup::Bloat => crate::lang::t("Known bloat", "Dikenal sebagai bloat"),
+            AppGroup::Pengguna => crate::lang::t("Your apps", "Aplikasi kamu"),
+            AppGroup::Sistem => crate::lang::t("System component, caution", "Komponen sistem, hati-hati"),
         }
     }
     fn urutan(self) -> u8 {

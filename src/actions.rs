@@ -5,6 +5,8 @@
 //! persis yang akan dijalankan. Tidak ada perubahan tersembunyi, semua
 //! perintah bisa dilihat di pratinjau sebelum diterapkan.
 
+use crate::lang::{english, katalog_english, t};
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Category {
     Bloatware,
@@ -19,11 +21,11 @@ impl Category {
     pub fn label(self) -> &'static str {
         match self {
             Category::Bloatware => "Bloatware",
-            Category::PihakKetiga => "Aplikasi Pihak Ketiga",
+            Category::PihakKetiga => t("Third-Party Apps", "Aplikasi Pihak Ketiga"),
             Category::Update => "Windows Update",
-            Category::Privasi => "Privasi dan Telemetri",
-            Category::Layanan => "Layanan",
-            Category::Explorer => "Tweak Explorer",
+            Category::Privasi => t("Privacy and Telemetry", "Privasi dan Telemetri"),
+            Category::Layanan => t("Services", "Layanan"),
+            Category::Explorer => t("Explorer Tweaks", "Tweak Explorer"),
         }
     }
     /// Nama pendek untuk tombol Terapkan per kategori, supaya
@@ -31,10 +33,10 @@ impl Category {
     pub fn label_singkat(self) -> &'static str {
         match self {
             Category::Bloatware => "Bloatware",
-            Category::PihakKetiga => "Pihak Ketiga",
+            Category::PihakKetiga => t("Third-Party", "Pihak Ketiga"),
             Category::Update => "Windows Update",
-            Category::Privasi => "Privasi",
-            Category::Layanan => "Layanan",
+            Category::Privasi => t("Privacy", "Privasi"),
+            Category::Layanan => t("Services", "Layanan"),
             Category::Explorer => "Explorer",
         }
     }
@@ -60,9 +62,9 @@ pub enum Risk {
 impl Risk {
     pub fn label(self) -> &'static str {
         match self {
-            Risk::Aman => "Aman",
-            Risk::Opsional => "Opsional",
-            Risk::HatiHati => "Hati-hati",
+            Risk::Aman => t("Safe", "Aman"),
+            Risk::Opsional => t("Optional", "Opsional"),
+            Risk::HatiHati => t("Caution", "Hati-hati"),
         }
     }
 }
@@ -79,10 +81,10 @@ pub enum Tier {
 impl Tier {
     pub fn label(self) -> &'static str {
         match self {
-            Tier::Wajib => "Wajib debloat",
-            Tier::Disarankan => "Disarankan",
-            Tier::Opsional => "Opsional",
-            Tier::HatiHati => "Hati-hati",
+            Tier::Wajib => t("Must debloat", "Wajib debloat"),
+            Tier::Disarankan => t("Recommended", "Disarankan"),
+            Tier::Opsional => t("Optional", "Opsional"),
+            Tier::HatiHati => t("Caution", "Hati-hati"),
         }
     }
     pub fn urutan(self) -> u8 {
@@ -136,12 +138,14 @@ impl Action {
 
     /// Nama aplikasi tanpa awalan "Hapus ", untuk dialog konfirmasi.
     pub fn nama_aplikasi(&self) -> &str {
-        self.name.strip_prefix("Hapus ").unwrap_or(&self.name)
+        self.name.strip_prefix("Hapus ").or_else(|| self.name.strip_prefix("Remove ")).unwrap_or(&self.name)
     }
 
 }
 
 fn ps(script: &str) -> String {
+    // Frasa log di dalam skrip ikut bahasa terpilih.
+    let script = crate::lang::terjemahkan_log(script.to_string());
     format!(
         "powershell.exe -NoProfile -ExecutionPolicy Bypass -Command \"{}\"",
         script
@@ -369,12 +373,32 @@ fn appx(id: &'static str, name: &str, patterns: &[&str], risk: Risk) -> Action {
         commands.push(matikan);
     }
     commands.extend(appx_commands(patterns));
+    // Nama aplikasi diterjemahkan seperlunya: kata keterangan
+    // Indonesia di nama tampilan diganti padanan English-nya.
+    let nama_en = name
+        .replace("(bawaan)", "(bundled)")
+        .replace("(sponsor)", "(sponsored)")
+        .replace("versi konsumen", "consumer version")
+        .replace("Outlook baru", "New Outlook")
+        .replace("dan overlay", "and overlay")
+        .replace("X atau Twitter", "X or Twitter")
+        .replace("Tips dan Get Started", "Tips and Get Started")
+        .replace("Widgets dan Web Experience", "Widgets and Web Experience")
+        .replace("Aplikasi Copilot", "Copilot app");
     Action {
         id,
         category: Category::Bloatware,
-        name: format!("Hapus {}", name),
+        name: if english() {
+            format!("Remove {}", nama_en)
+        } else {
+            format!("Hapus {}", name)
+        },
         tier: tier_for(id, risk),
-        desc: "Menghapus aplikasi untuk semua pengguna dan paket bawaannya, supaya tidak muncul lagi untuk pengguna baru. Bisa dipasang lagi dari Microsoft Store.".to_string(),
+        desc: t(
+            "Removes the app for all users along with its bundled package, so it does not come back for new users. It can be reinstalled from the Microsoft Store.",
+            "Menghapus aplikasi untuk semua pengguna dan paket bawaannya, supaya tidak muncul lagi untuk pengguna baru. Bisa dipasang lagi dari Microsoft Store.",
+        )
+        .to_string(),
         risk,
         reversible: true,
         win11_only: false,
@@ -392,11 +416,21 @@ fn simple(
     win11_only: bool,
     commands: Vec<String>,
 ) -> Action {
+    // Nama dan deskripsi English diambil dari tabel bahasa
+    // bila item ini punya terjemahannya.
+    let (name, desc) = if english() {
+        match katalog_english(id) {
+            Some((n, d)) => (n.to_string(), d.to_string()),
+            None => (name.to_string(), desc.to_string()),
+        }
+    } else {
+        (name.to_string(), desc.to_string())
+    };
     Action {
         id,
         category,
-        name: name.to_string(),
-        desc: desc.to_string(),
+        name,
+        desc,
         risk,
         tier: tier_for(id, risk),
         reversible,
@@ -414,9 +448,22 @@ fn simple(
 /// yang dipilih, kode keluar setup.exe dicatat ke log, dan bila
 /// msedge.exe masih ada percobaan diulang sekali. Paket AppX Edge
 /// juga dihapus. WebView2 tidak disentuh, itu item terpisah.
+///
+/// Di Windows hasil install ulang, setup.exe Edge langsung keluar
+/// kode 93 dan menolak uninstall. Kunci AllowUninstall dibuka dulu
+/// di kedua cabang registry dan percobaan terakhir memakai varian
+/// argumen --msedge, tetapi tes Windows asli 12 Desember 2026
+/// menunjukkan kode 93 tetap muncul. Karena itu entri Uninstall
+/// Edge dinetralkan dan status klien EdgeUpdate untuk Edge dihapus
+/// sebelum uninstaller, dan bila setup tetap menolak, jalur paksa
+/// terakhir menghapus berkas Edge dan EdgeUpdate langsung setelah
+/// mengambil alih kepemilikan foldernya. WebView2 tidak disentuh
+/// di semua jalur ini.
 pub fn edge_commands() -> Vec<String> {
     // 1. Matikan proses dan layanan update SEBELUM uninstaller,
     //    proses yang masih berjalan membuat setup.exe gagal diam-diam.
+    //    Sekalian buka kunci AllowUninstall, tanpa itu setup.exe
+    //    Edge di Windows baru menolak dengan kode keluar 93.
     let matikan_dulu = ps(concat!(
         "Write-Output 'Edge: menghentikan proses dan layanan update sebelum uninstall.'; ",
         "foreach ($nama in @('msedge','msedgewebview2','MicrosoftEdgeUpdate')) { ",
@@ -426,10 +473,35 @@ pub fn edge_commands() -> Vec<String> {
         "else { Write-Output ('Edge: proses ' + $nama + ' tidak berjalan.') } }; ",
         "foreach ($layanan in @('edgeupdate','edgeupdatem')) { ",
         "Stop-Service -Name $layanan -Force -ErrorAction SilentlyContinue; ",
-        "Set-Service -Name $layanan -StartupType Disabled -ErrorAction SilentlyContinue }; ",
-        "Write-Output 'Edge: layanan edgeupdate dan edgeupdatem dihentikan dan dinonaktifkan.'"
+        "Set-Service -Name $layanan -StartupType Disabled -ErrorAction SilentlyContinue; ",
+        "$kunciSvc = 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\' + $layanan; ",
+        "if (Test-Path $kunciSvc) { Set-ItemProperty -Path $kunciSvc -Name Start -Value 4 -ErrorAction SilentlyContinue } }; ",
+        "Write-Output 'Edge: layanan edgeupdate dan edgeupdatem dihentikan dan dinonaktifkan.'; ",
+        "foreach ($kunci in @('HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdateDev','HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdateDev')) { ",
+        "try { if (-not (Test-Path $kunci)) { New-Item -Path $kunci -Force -ErrorAction Stop | Out-Null }; ",
+        "New-ItemProperty -Path $kunci -Name AllowUninstall -Value 1 -PropertyType DWord -Force -ErrorAction Stop | Out-Null; ",
+        "Write-Output ('Edge: AllowUninstall dibuka di ' + $kunci + '.') } ",
+        "catch { Write-Output ('Edge: gagal membuka AllowUninstall di ' + $kunci + ': ' + $_.Exception.Message) } }"
     ));
-    // 2. Uninstaller resmi dari folder versi tertinggi, kode keluar
+    // 2. Netralkan entri yang membuat Edge dianggap komponen
+    //    sistem: nilai SystemComponent dan NoRemove pada kunci
+    //    Uninstall Microsoft Edge dimatikan, dan status klien
+    //    EdgeUpdate khusus Edge stable (GUID 56EB18F8) dihapus.
+    //    GUID WebView2 berbeda dan tidak disentuh. Semua yang
+    //    diubah dicatat ke log.
+    let netralkan = ps(concat!(
+        "foreach ($regKey in @('HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Microsoft Edge','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Microsoft Edge')) { ",
+        "if (Test-Path $regKey) { ",
+        "New-ItemProperty -Path $regKey -Name SystemComponent -Value 0 -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null; ",
+        "New-ItemProperty -Path $regKey -Name NoRemove -Value 0 -PropertyType DWord -Force -ErrorAction SilentlyContinue | Out-Null; ",
+        "Write-Output ('Edge: entri Uninstall dinetralkan di ' + $regKey + '.') } ",
+        "else { Write-Output ('Edge: entri Uninstall tidak ditemukan di ' + $regKey + '.') } }; ",
+        "foreach ($regKey in @('HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}','HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}')) { ",
+        "if (Test-Path $regKey) { Remove-Item -Path $regKey -Recurse -Force -ErrorAction SilentlyContinue; ",
+        "Write-Output ('Edge: status klien EdgeUpdate untuk Edge dihapus di ' + $regKey + '.') } ",
+        "else { Write-Output ('Edge: status klien EdgeUpdate untuk Edge tidak ditemukan di ' + $regKey + '.') } }"
+    ));
+    // 3. Uninstaller resmi dari folder versi tertinggi, kode keluar
     //    dicatat, satu kali percobaan ulang bila msedge.exe tersisa.
     //    Skrip keluar dengan kode 1 bila msedge.exe masih ada di
     //    akhir, supaya item ini jujur tercatat gagal, bukan berhasil.
@@ -441,38 +513,77 @@ pub fn edge_commands() -> Vec<String> {
         "Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1 }; ",
         "function Matikan-Proses { foreach ($nama in @('msedge','msedgewebview2','MicrosoftEdgeUpdate')) { ",
         "Stop-Process -Name $nama -Force -ErrorAction SilentlyContinue } }; ",
-        "foreach ($percobaan in 1..2) { ",
+        "foreach ($percobaan in 1..3) { ",
         "if (-not (Test-Path $msedge)) { Write-Output 'Edge: msedge.exe sudah tidak ada, uninstaller tidak perlu dijalankan.'; break }; ",
         "$folder = Cari-Setup; ",
         "if (-not $folder) { Write-Output 'Edge: folder versi dengan Installer\\setup.exe tidak ditemukan, uninstaller tidak bisa dijalankan.'; break }; ",
         "$setup = Join-Path $folder.FullName 'Installer\\setup.exe'; ",
         "Write-Output ('Edge: percobaan ' + $percobaan + ', memakai setup versi ' + $folder.Name + ' di ' + $setup + '.'); ",
         "Matikan-Proses; Start-Sleep -Milliseconds 500; ",
-        "$proses = Start-Process $setup -ArgumentList '--uninstall --system-level --verbose-logging --force-uninstall' -Wait -PassThru; ",
+        "$argumen = if ($percobaan -eq 3) { '--uninstall --msedge --system-level --verbose-logging --force-uninstall' } else { '--uninstall --system-level --verbose-logging --force-uninstall' }; ",
+        "if ($percobaan -eq 3) { Write-Output 'Edge: jalur cadangan, memakai varian argumen --msedge.' }; ",
+        "$proses = Start-Process $setup -ArgumentList $argumen -Wait -PassThru; ",
         "$kode = $proses.ExitCode; if ($null -eq $kode) { $kode = 'tidak terbaca' }; ",
         "Write-Output ('Edge: setup.exe selesai dengan kode keluar ' + $kode + '.'); ",
+        "if ($kode -eq 93) { Write-Output 'Edge: kode 93 berarti uninstaller menolak, biasanya kunci AllowUninstall belum terbuka atau Edge dianggap komponen sistem.' }; ",
         "Start-Sleep -Seconds 2; ",
         "if (-not (Test-Path $msedge)) { Write-Output 'Edge: msedge.exe sudah terhapus.'; break }; ",
         "Write-Output 'Edge: msedge.exe masih ada setelah percobaan ini.'; ",
-        "if ($percobaan -eq 1) { Write-Output 'Edge: mematikan proses lagi lalu mencoba sekali lagi.' } }; ",
+        "if ($percobaan -lt 3) { Write-Output 'Edge: mematikan proses lagi lalu mencoba sekali lagi.' } }; ",
+        // Jalur paksa terakhir: uninstaller resmi menolak terus
+        // (kode 93 di tes Windows asli), jadi berkas Edge dan
+        // EdgeUpdate dihapus langsung. Folder WebView2 dan Brave
+        // tidak masuk daftar ini.
+        "if (Test-Path $msedge) { ",
+        "Write-Output 'Edge: uninstaller resmi menolak, jalur paksa dipakai untuk menghapus berkas Edge langsung.'; ",
+        "Matikan-Proses; ",
+        "foreach ($svcName in @('edgeupdate','edgeupdatem')) { ",
+        "Stop-Service -Name $svcName -Force -ErrorAction SilentlyContinue; ",
+        "& sc.exe delete $svcName | Out-Null; ",
+        "Write-Output ('Edge: layanan update dihapus: ' + $svcName + '.') }; ",
+        "$msFolder = Split-Path (Split-Path $akar -Parent) -Parent; ",
+        "foreach ($folderPath in @((Join-Path $msFolder 'Edge'),(Join-Path $msFolder 'EdgeUpdate'),(Join-Path $msFolder 'EdgeCore'),(Join-Path ([Environment]::GetFolderPath('ProgramFiles')) 'Microsoft\\Edge'))) { ",
+        "if (Test-Path $folderPath) { ",
+        "Write-Output ('Edge: mengambil alih kepemilikan folder ' + $folderPath + '.'); ",
+        "& takeown.exe /F $folderPath /R /D Y | Out-Null; ",
+        "& icacls.exe $folderPath /grant 'Administrators:F' /T /C /Q | Out-Null; ",
+        "Remove-Item -Path $folderPath -Recurse -Force -ErrorAction SilentlyContinue; ",
+        "if (Test-Path $folderPath) { Write-Output ('Edge: folder masih ada setelah jalur paksa: ' + $folderPath + '.') } ",
+        "else { Write-Output ('Edge: folder dihapus: ' + $folderPath + '.') } } }; ",
+        "foreach ($regKey in @('HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Microsoft Edge','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Microsoft Edge','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}','HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdate\\ClientState\\{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}','HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\msedge.exe','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\App Paths\\msedge.exe')) { ",
+        "if (Test-Path $regKey) { Remove-Item -Path $regKey -Recurse -Force -ErrorAction SilentlyContinue; ",
+        "Write-Output ('Edge: entri registry dibersihkan: ' + $regKey + '.') } }; ",
+        "foreach ($lnkPath in @(($env:PUBLIC + '\\Desktop\\Microsoft Edge.lnk'),($env:USERPROFILE + '\\Desktop\\Microsoft Edge.lnk'),($env:ProgramData + '\\Microsoft\\Windows\\Start Menu\\Programs\\Microsoft Edge.lnk'),($env:APPDATA + '\\Microsoft\\Windows\\Start Menu\\Programs\\Microsoft Edge.lnk'),($env:APPDATA + '\\Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Microsoft Edge.lnk'))) { ",
+        "if (Test-Path $lnkPath) { Remove-Item -Path $lnkPath -Force -ErrorAction SilentlyContinue; ",
+        "Write-Output ('Edge: pintasan dihapus: ' + $lnkPath + '.') } }; ",
+        "Get-ScheduledTask -TaskName 'MicrosoftEdgeUpdate*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue; ",
+        "Write-Output 'Edge: jalur paksa selesai, verifikasi akhir msedge.exe.' }; ",
         "if (Test-Path $msedge) { Write-Output 'Edge: GAGAL, msedge.exe masih ada di akhir. Kirim log ini untuk ditelusuri.'; exit 1 }; ",
         "Write-Output 'Edge: selesai, msedge.exe tidak ditemukan lagi.' ",
         "# cek-berkas:C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe"
     ));
-    // 3. Paket AppX Edge dari Store, untuk semua pengguna dan
+    // 4. Paket AppX Edge dari Store, untuk semua pengguna dan
     //    paket provisioned-nya, pola tahan error yang sama
     //    seperti bloatware lain.
     let appx = appx_commands(&["Microsoft.MicrosoftEdge.Stable"])
         .into_iter()
         .next()
         .unwrap();
+    // Layanan bisa sudah terhapus jalur paksa, jadi langkah
+    // terakhir ini tidak boleh tercatat gagal karenanya.
+    let layanan_akhir = |svc: &str| {
+        ps(&format!(
+            "if (Get-Service -Name {svc} -ErrorAction SilentlyContinue) {{ & sc.exe config {svc} start= disabled | Out-Null; Write-Output 'Edge: layanan {svc} dinonaktifkan.' }} else {{ Write-Output 'Edge: layanan {svc} sudah tidak ada, dilewati.' }}"
+        ))
+    };
     vec![
         matikan_dulu,
+        netralkan,
         uninstaller,
         appx,
         ps("Get-ScheduledTask -TaskName 'MicrosoftEdgeUpdate*' -ErrorAction SilentlyContinue | Unregister-ScheduledTask -Confirm:$false -ErrorAction SilentlyContinue; Write-Output 'Edge: scheduled task MicrosoftEdgeUpdate dibersihkan.'"),
-        "sc.exe config edgeupdate start= disabled".to_string(),
-        "sc.exe config edgeupdatem start= disabled".to_string(),
+        layanan_akhir("edgeupdate"),
+        layanan_akhir("edgeupdatem"),
     ]
 }
 
@@ -498,6 +609,17 @@ fn disable_service(service: &str) -> Vec<String> {
             service
         )),
         format!("sc.exe config {} start= disabled", service),
+        // Cadangan registry: sebagian layanan, misalnya DoSvc,
+        // menolak sc.exe config. Start=4 berarti disabled. Hanya
+        // ditulis bila kunci layanannya memang ada, dan lewat
+        // PowerShell supaya tidak ikut terbaca deteksi status.
+        ps(&format!(
+            "$kunci = 'HKLM:\\SYSTEM\\CurrentControlSet\\Services\\{}'; \
+             if (Test-Path $kunci) {{ Set-ItemProperty -Path $kunci -Name Start -Value 4 -ErrorAction SilentlyContinue; \
+             Write-Output 'Layanan {} dinonaktifkan lewat registry (Start=4).' }} \
+             else {{ Write-Output 'Kunci registry layanan {} tidak ditemukan, dilewati.' }}",
+            service, service, service
+        )),
     ]
 }
 
@@ -865,22 +987,22 @@ pub enum UpdateMode {
 impl UpdateMode {
     pub fn label(self) -> &'static str {
         match self {
-            UpdateMode::Tetap => "Biarkan seperti sekarang",
-            UpdateMode::Aman => "Aman (disarankan)",
-            UpdateMode::NonaktifTotal => "Nonaktif total",
+            UpdateMode::Tetap => t("Leave as is", "Biarkan seperti sekarang"),
+            UpdateMode::Aman => t("Safe (recommended)", "Aman (disarankan)"),
+            UpdateMode::NonaktifTotal => t("Fully disabled", "Nonaktif total"),
             UpdateMode::Manual => "Manual",
-            UpdateMode::Notifikasi => "Notifikasi saja",
-            UpdateMode::Default => "Kembalikan default",
+            UpdateMode::Notifikasi => t("Notify only", "Notifikasi saja"),
+            UpdateMode::Default => t("Restore defaults", "Kembalikan default"),
         }
     }
     pub fn desc(self) -> &'static str {
         match self {
-            UpdateMode::Tetap => "Tidak mengubah pengaturan Windows Update sama sekali.",
-            UpdateMode::Aman => "Update kecil dan patch keamanan di versi Windows yang sama tetap jalan otomatis. Upgrade besar ke versi berikutnya diblokir dengan mengunci versi target, dan update driver lewat Windows Update dimatikan.",
-            UpdateMode::NonaktifTotal => "Layanan update dihentikan dan dinonaktifkan, update otomatis dimatikan lewat kebijakan. Perhatian, tanpa update berarti tidak ada patch keamanan. Risiko ditanggung sendiri.",
-            UpdateMode::Manual => "Layanan update diatur manual. Update hanya berjalan bila kamu memicunya sendiri dari Settings.",
-            UpdateMode::Notifikasi => "Windows memberi tahu sebelum mengunduh update, tidak mengunduh sendiri.",
-            UpdateMode::Default => "Layanan dan kebijakan update dikembalikan ke bawaan Windows.",
+            UpdateMode::Tetap => t("Does not change Windows Update settings at all.", "Tidak mengubah pengaturan Windows Update sama sekali."),
+            UpdateMode::Aman => t("Small updates and security patches within the same Windows version still run automatically. Major upgrades to the next version are blocked by locking the target version, and driver updates through Windows Update are turned off.", "Update kecil dan patch keamanan di versi Windows yang sama tetap jalan otomatis. Upgrade besar ke versi berikutnya diblokir dengan mengunci versi target, dan update driver lewat Windows Update dimatikan."),
+            UpdateMode::NonaktifTotal => t("Update services are stopped and disabled, automatic updates are turned off through policy. Warning, no updates means no security patches. Use at your own risk.", "Layanan update dihentikan dan dinonaktifkan, update otomatis dimatikan lewat kebijakan. Perhatian, tanpa update berarti tidak ada patch keamanan. Risiko ditanggung sendiri."),
+            UpdateMode::Manual => t("Update services are set to manual. Updates only run when you trigger them yourself from Settings.", "Layanan update diatur manual. Update hanya berjalan bila kamu memicunya sendiri dari Settings."),
+            UpdateMode::Notifikasi => t("Windows notifies you before downloading updates, it does not download on its own.", "Windows memberi tahu sebelum mengunduh update, tidak mengunduh sendiri."),
+            UpdateMode::Default => t("Update services and policies are restored to Windows defaults.", "Layanan dan kebijakan update dikembalikan ke bawaan Windows."),
         }
     }
     pub fn all() -> [UpdateMode; 6] {
@@ -908,9 +1030,15 @@ fn remove_policy_value(value: &str) -> String {
 }
 
 fn remove_value_ps(path: &str, value: &str) -> String {
+    // Cek keberadaan dulu: menghapus nilai yang memang belum ada
+    // membuat PowerShell keluar dengan kode bukan 0 dan item
+    // tercatat gagal, padahal keadaan akhirnya sudah benar.
     ps(&format!(
-        "Remove-ItemProperty -Path '{}' -Name {} -ErrorAction SilentlyContinue",
-        path, value
+        "$ada = Get-ItemProperty -Path '{}' -Name {} -ErrorAction SilentlyContinue; \
+         if ($null -ne $ada) {{ Remove-ItemProperty -Path '{}' -Name {} -ErrorAction SilentlyContinue; \
+         Write-Output 'Nilai {} dihapus.' }} \
+         else {{ Write-Output 'Nilai {} memang tidak ada, dilewati.' }}",
+        path, value, path, value, value, value
     ))
 }
 
@@ -1184,7 +1312,7 @@ mod tests {
         // dikunci di sini: matikan proses dan layanan dulu, baru
         // uninstaller, lalu paket AppX, terakhir sisa cleanup.
         let cmds = edge_commands();
-        assert_eq!(cmds.len(), 6);
+        assert_eq!(cmds.len(), 7);
         let semua = cmds.join("\n");
         let posisi = |pola: &str| semua.find(pola).unwrap_or_else(|| panic!("tidak ada: {}", pola));
         // Proses dan layanan update dimatikan sebelum uninstaller.
@@ -1203,8 +1331,61 @@ mod tests {
         // jujur keluar dengan kode 1.
         assert!(semua.contains("-Wait -PassThru"));
         assert!(semua.contains("$proses.ExitCode"));
-        assert!(semua.contains("foreach ($percobaan in 1..2)"));
+        assert!(semua.contains("foreach ($percobaan in 1..3)"));
+        // Windows install ulang: setup.exe menolak kode 93 bila
+        // AllowUninstall belum dibuka, jadi kunci itu ditulis
+        // sebelum uninstaller dan varian --msedge jadi cadangan.
+        assert!(posisi("AllowUninstall") < posisi("--force-uninstall"));
+        assert!(semua.contains("WOW6432Node\\Microsoft\\EdgeUpdateDev"));
+        assert!(semua.contains("'HKLM:\\SOFTWARE\\Microsoft\\EdgeUpdateDev'"));
+        assert!(semua.contains("--uninstall --msedge --system-level"));
+        assert!(semua.contains("kode 93 berarti uninstaller menolak"));
         assert!(semua.contains("exit 1"));
+        // Tes Windows asli 12 Desember 2026: AllowUninstall saja
+        // tidak cukup, kode 93 tetap muncul. Entri Uninstall dan
+        // status klien EdgeUpdate dinetralkan sebelum uninstaller,
+        // lalu jalur paksa menghapus berkas langsung bila setup
+        // tetap menolak. WebView2 dan Brave tidak disentuh.
+        assert!(posisi("entri Uninstall dinetralkan") < posisi("--force-uninstall"));
+        assert!(posisi("ClientState") < posisi("--force-uninstall"));
+        assert!(semua.contains("{56EB18F8-B008-4CBD-B6D2-8C97FE7E9062}"));
+        assert!(posisi("--uninstall --msedge --system-level")
+            < posisi("jalur paksa dipakai"));
+        assert!(posisi("jalur paksa dipakai") < posisi("takeown.exe"));
+        assert!(posisi("takeown.exe") < posisi("Remove-Item -Path $folderPath"));
+        assert!(semua.contains("sc.exe delete $svcName"));
+        assert!(semua.contains("App Paths"));
+        assert!(!semua.contains("EdgeWebView"));
+        assert!(!semua.contains("Brave"));
+        // Skrip PowerShell bebas kutip ganda di dalamnya, kutip
+        // pembungkus -Command hanya sepasang.
+        for c in &cmds {
+            if c.starts_with("powershell.exe") {
+                assert_eq!(c.matches('"').count(), 2, "kutip ganda nyasar di: {}", c);
+            }
+        }
+        // Bug variabel null dari log yang sama: penerjemah log
+        // mengganti kata di dalam nama variabel lama sehingga
+        // penugasan dan Test-Path beda nama. Nama baru aman dan
+        // hasil terjemahan English tidak mengubah variabel.
+        assert!(!semua.contains("kunciLayanan"));
+        let english = crate::lang::terjemahkan_log_bahasa(semua.clone(), true);
+        assert!(english.contains("Test-Path $kunciSvc"), "{}", english);
+        assert!(!english.contains("$kunciService"));
+        // Setiap variabel yang dicek Test-Path harus ditugaskan
+        // atau jadi variabel loop di skrip yang sama.
+        for potong in semua.split("Test-Path $").skip(1) {
+            let var: String = potong
+                .chars()
+                .take_while(|c| c.is_ascii_alphanumeric() || *c == '_')
+                .collect();
+            assert!(
+                semua.contains(&format!("${} =", var))
+                    || semua.contains(&format!("foreach (${} in", var)),
+                "variabel Test-Path ${} tidak pernah ditugaskan",
+                var
+            );
+        }
         // Log per langkah berbahasa Indonesia supaya log berikutnya
         // konklusif.
         for baris in [
@@ -1613,6 +1794,26 @@ mod tests {
         assert_eq!(v.product, "Windows 11");
         assert_eq!(v.display, "23H2");
         assert!(parse_windows_version("kosong").is_none());
+    }
+
+    #[test]
+    fn layanan_dan_nilai_registry_tahan_keadaan_awal() {
+        // DoSvc menolak sc.exe config di run nyata, jadi ada
+        // cadangan registry Start=4 yang hanya menulis bila
+        // kunci layanannya ada.
+        let cmds = disable_service("DoSvc");
+        let semua = cmds.join("\n");
+        assert!(semua.contains("sc.exe config DoSvc start= disabled"));
+        assert!(semua.contains("CurrentControlSet\\Services\\DoSvc"));
+        assert!(semua.contains("-Name Start -Value 4"));
+        assert!(semua.contains("Test-Path $kunci"));
+        // Nilai AU yang belum ada tidak boleh tercatat gagal:
+        // keberadaannya dicek dulu sebelum dihapus.
+        let hapus = remove_policy_value("NoAutoUpdate");
+        assert!(hapus.contains("Get-ItemProperty"));
+        assert!(hapus.contains("memang tidak ada, dilewati"));
+        assert!(hapus.find("Get-ItemProperty").unwrap()
+            < hapus.find("Remove-ItemProperty").unwrap());
     }
 
     #[test]

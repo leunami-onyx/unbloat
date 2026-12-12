@@ -99,7 +99,7 @@ fn build_plan_internal(
     if restore_point {
         plan.push(PlanItem {
             id: "restore-point".to_string(),
-            name: "Buat restore point".to_string(),
+            name: crate::lang::t("Create a restore point", "Buat restore point").to_string(),
             commands: vec![restore_point_command()],
             is_restore_point: true,
         });
@@ -108,7 +108,7 @@ fn build_plan_internal(
     if ada_explorer {
         plan.push(PlanItem {
             id: "restart-explorer".to_string(),
-            name: "Mulai ulang Explorer agar tweak langsung berlaku".to_string(),
+            name: crate::lang::t("Restart Explorer so tweaks apply immediately", "Mulai ulang Explorer agar tweak langsung berlaku").to_string(),
             commands: vec![explorer_restart_command()],
             is_restore_point: false,
         });
@@ -276,7 +276,7 @@ pub fn plan_item_terdeteksi(app: &DetectedApp) -> PlanItem {
     commands.push(app.uninstall_command.clone());
     PlanItem {
         id: format!("pihak-ketiga:{}", app.name),
-        name: format!("Hapus aplikasi pihak ketiga: {}", app.name),
+        name: format!("{}: {}", crate::lang::t("Remove third-party app", "Hapus aplikasi pihak ketiga"), app.name),
         commands,
         is_restore_point: false,
     }
@@ -302,7 +302,7 @@ pub fn plan_as_text(plan: &[PlanItem]) -> String {
         out.push('\n');
     }
     if plan.is_empty() {
-        out.push_str("Tidak ada tindakan yang dipilih.");
+        out.push_str(crate::lang::t("No actions selected.", "Tidak ada tindakan yang dipilih."));
     }
     out
 }
@@ -458,6 +458,8 @@ pub fn log_file_path() -> std::path::PathBuf {
 }
 
 fn tulis_log_file(baris: &str) {
+    // Log berkas ikut bahasa terpilih, sama seperti log UI.
+    let baris = crate::lang::terjemahkan_log(baris.to_string());
     if let Ok(mut f) = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
